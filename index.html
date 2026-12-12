@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Call sheet</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+:root { --ink:#14213d; --paper:#fff; --desk:#e8ebf0; --tape:#ffd23f; --muted:#566079; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--desk); color:var(--ink); font:16px/1.4 Barlow, system-ui, sans-serif; }
+main { max-width:36rem; margin:auto; padding:1rem; display:grid; gap:1rem; }
+article, details { background:var(--paper); padding:1rem; min-width:0; }
+h1, h2, .call, time { font-family:'Barlow Condensed', 'Arial Narrow', sans-serif; }
+h1 { margin:0; font-size:1.8rem; }
+h2 { margin:1.25rem 0 0; border-bottom:3px solid var(--ink); }
+.hero { background:var(--tape); margin:.75rem 0 0; padding:.5rem 1rem; display:flex; justify-content:space-between; align-items:center; }
+.call { font-size:4rem; line-height:1; }
+ul { list-style:none; margin:0; padding:0; }
+li { display:flex; gap:1rem; padding:.6rem 0; border-bottom:1px solid var(--desk); }
+li div { flex:1; display:grid; overflow-wrap:anywhere; }
+li span, p { color:var(--muted); }
+time { font-size:1.5rem; min-width:3.5rem; }
+summary { font-weight:600; cursor:pointer; }
+form { display:grid; gap:.5rem; margin-top:1rem; }
+label { display:grid; }
+input, textarea, button { font:inherit; color:inherit; padding:.6rem; border:1px solid var(--muted); border-radius:4px; width:100%; }
+button { background:var(--ink); color:#fff; font-weight:600; cursor:pointer; }
+.remove { width:auto; align-self:center; background:none; color:var(--muted); border:0; text-decoration:underline; }
+.actions { display:flex; gap:.5rem; }
+#own, .shared details, .shared #share { display:none; }
+.shared #own { display:block; }
+@media print { body { background:#fff; } details, .actions, .remove, #status { display:none !important; } .hero { border:3px solid var(--ink); } }
+</style>
+</head>
+<body>
+<main>
+  <article>
+    <h1 id="v-date"></h1>
+    <div id="v-location"></div>
+    <div class="hero"><strong>General call</strong><span class="call" id="v-call"></span></div>
+    <h2>Scenes</h2><ul id="scenes"></ul>
+    <h2>Cast</h2><ul id="cast"></ul>
+  </article>
+  <div class="actions">
+    <button id="share">Share link</button>
+    <button id="print">Print</button>
+    <button id="own">Open my own sheet</button>
+  </div>
+  <p id="status" role="status"></p>
+  <details open>
+    <summary>Shoot day</summary>
+    <form onsubmit="return false">
+      <label>Date <input type="date" id="date"></label>
+      <label>Location <input id="location"></label>
+      <label>General call time <input type="time" id="call"></label>
+    </form>
+  </details>
+  <details>
+    <summary>Add a scene</summary>
+    <form id="scene-form">
+      <label>Scene number <input name="number" required></label>
+      <label>Short description <input name="description" required></label>
+      <label>Time <input type="time" name="time" required></label>
+      <button>Add scene</button>
+    </form>
+  </details>
+  <details>
+    <summary>Paste a scene list</summary>
+    <form onsubmit="return false">
+      <label>One scene per line: number, description, time
+        <textarea id="paste" rows="4" placeholder="12A, Kitchen argument, 9:30am"></textarea></label>
+      <button type="button" id="import">Add these scenes</button>
+    </form>
+  </details>
+  <details>
+    <summary>Add cast</summary>
+    <form id="cast-form">
+      <label>Name <input name="name" required></label>
+      <label>Character <input name="character" required></label>
+      <label>Call time <input type="time" name="time" required></label>
+      <button>Add cast member</button>
+    </form>
+  </details>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
