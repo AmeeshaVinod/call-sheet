@@ -7,25 +7,26 @@
   <meta name="description" content="Where to be and when, for one shoot day.">
   <meta property="og:title" content="Call sheet">
   <meta property="og:description" content="Where to be and when, for one shoot day.">
-  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f5f5f7">
+  <script>
+    // Runs before the page is drawn, so a dark theme does not flash white first.
+    (() => {
+      let choice = 'light';
+      try { choice = localStorage.getItem('call-sheet:theme') || choice; } catch {}
+      const dark = choice === 'dark' || (choice === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    })();
+  </script>
   <link rel="icon" href="favicon.svg">
-  <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="app.js"></script>
 </head>
 <body data-mode="loading" data-tab="edit">
   <header class="bar">
-    <button type="button" id="print">Print</button>
-    <div class="bar-middle">
-      <strong class="app-name">Call sheet</strong>
-      <div class="tabs edit-only" role="group" aria-label="View">
-        <button type="button" data-show="edit" aria-pressed="true">Edit</button>
-        <button type="button" data-show="sheet" aria-pressed="false">Sheet</button>
-      </div>
-    </div>
-    <div class="bar-end">
-      <button type="button" class="edit-only" data-share>Share</button>
-    </div>
+    <strong class="app-name">Call sheet</strong>
+    <button type="button" id="theme-toggle" class="icon-button" aria-label="Switch to dark theme" title="Switch to dark theme"></button>
+    <button type="button" id="print">Print or PDF</button>
+    <button type="button" class="edit-only wide-only" data-share>Share</button>
   </header>
 
   <noscript><p class="notice">This page needs JavaScript to show the call sheet.</p></noscript>
@@ -41,7 +42,7 @@
           <button type="button" data-paste>Paste a list</button>
           <button type="button" id="load-example">Fill in an example</button>
         </div>
-        <div class="day-fields">
+        <div class="card day-fields">
           <label>Date <input type="date" name="date"></label>
           <label>General call <input type="time" name="callTime"></label>
           <label class="wide">Location <input type="text" name="location" maxlength="300" placeholder="Studio or street address"></label>
@@ -50,7 +51,7 @@
 
       <section aria-labelledby="scenes-heading">
         <h2 id="scenes-heading">Scenes</h2>
-        <div id="scenes" class="rows"></div>
+        <div id="scenes" class="card rows"></div>
         <div class="row-actions">
           <button type="button" data-add="scenes">Add scene</button>
           <button type="button" id="paste-more" data-paste>Paste a list</button>
@@ -59,7 +60,7 @@
 
       <section aria-labelledby="cast-heading">
         <h2 id="cast-heading">Cast</h2>
-        <div id="cast" class="rows"></div>
+        <div id="cast" class="card rows"></div>
         <button type="button" data-add="cast">Add cast member</button>
       </section>
 
@@ -74,7 +75,18 @@
       <article id="sheet" class="sheet" aria-label="Call sheet"></article>
       <p class="view-only copy-line"><button type="button" class="quiet" id="copy-to-edit">Edit a copy of this sheet</button></p>
     </div>
+    <div class="theme" role="group" aria-label="Theme">
+      <button type="button" data-theme-choice="light">Light</button>
+      <button type="button" data-theme-choice="dark">Dark</button>
+      <button type="button" data-theme-choice="system">System</button>
+    </div>
   </main>
+
+  <nav class="tabbar edit-only" aria-label="View">
+    <button type="button" data-show="edit" aria-pressed="true">Edit</button>
+    <button type="button" data-show="sheet" aria-pressed="false">Sheet</button>
+    <button type="button" data-share>Share</button>
+  </nav>
 
   <dialog id="paste-dialog" aria-labelledby="paste-title">
     <form id="paste-form">

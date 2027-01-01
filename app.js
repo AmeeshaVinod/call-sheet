@@ -45,23 +45,20 @@ function save() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(sheet));
     status.textContent = 'Saved in this browser';
-    status.classList.remove('failed');
+    status.className = 'good';
   } catch {
     status.textContent = 'Not saved: browser storage is off or full';
-    status.classList.add('failed');
+    status.className = 'problem';
   }
 }
-
-// Picks the small sun or moon beside the date.
-const isNightCall = (time) => Boolean(time) && (time < '05:00' || time >= '17:00');
 
 // ---- The sheet people read -------------------------------------------------
 
 function timeCell(time, callTime) {
   const offset = dayOffset(time, callTime);
   return el('div', { className: 'when' },
-    time ? formatTime(time) : 'Time TBC',
-    offset ? el('small', {}, offset > 0 ? 'Next day' : 'Day before') : null);
+    time ? formatTime(time) : el('span', { className: 'tag caution' }, 'Time TBC'),
+    offset ? el('span', { className: 'tag info' }, offset > 0 ? 'Next day' : 'Day before') : null);
 }
 
 /** The call time with its digits large and any am/pm small, wherever the language puts it. */
@@ -78,7 +75,7 @@ function listSection(title, rows, callTime, none, describe) {
     return el('li', {}, timeCell(row.time, callTime),
       el('div', { className: 'what' }, el('strong', {}, main), detail ? el('span', {}, detail) : null));
   });
-  return el('section', {}, el('h2', {}, title),
+  return el('section', { className: 'card' }, el('h2', {}, title),
     items.length ? el('ol', {}, ...items) : el('p', { className: 'sheet-none' }, none));
 }
 
@@ -86,7 +83,7 @@ function renderSheet(data, sharedAt = null) {
   // Also the file name when the sheet is saved as a PDF.
   document.title = data.date ? `Call sheet, ${formatDate(data.date)}` : 'Call sheet';
   if (isEmptySheet(data)) {
-    $('sheet').replaceChildren(el('div', { className: 'sheet-message' },
+    $('sheet').replaceChildren(el('div', { className: 'card sheet-message' },
       el('h1', {}, 'Nothing on the sheet yet'),
       el('p', {}, 'Add the shoot day, scenes and cast, and the call sheet builds itself here in time order.')));
     return;
@@ -97,12 +94,11 @@ function renderSheet(data, sharedAt = null) {
   }, 'Open in Maps');
 
   $('sheet').replaceChildren(
-    el('div', { className: 'sheet-head' },
+    el('div', { className: 'card' }, el('div', { className: 'sheet-head' },
       el('div', {}, el('h1', {}, data.date ? formatDate(data.date) : 'Date to be confirmed'),
-        el('p', {}, data.location || 'Location to be confirmed'), mapLink),
-      data.callTime && el('span', { className: `sky ${isNightCall(data.callTime) ? 'night' : 'day'}` })),
+        el('p', {}, data.location || 'Location to be confirmed'), mapLink)),
     el('div', { className: 'sheet-call' }, el('span', {}, 'General call'),
-      data.callTime ? bigTime(data.callTime) : el('strong', {}, 'TBC')),
+      data.callTime ? bigTime(data.callTime) : el('strong', {}, 'TBC'))),
     listSection('Scenes', data.scenes, data.callTime, 'No scenes listed.', (row) =>
       row.number ? [`Scene ${row.number}`, row.description] : [row.description || 'Scene to be confirmed', '']),
     listSection('Cast', data.cast, data.callTime, 'No cast listed.', (row) =>
@@ -359,6 +355,45 @@ async function sendLink() {
   }
 }
 
+// ---- Theme -----------------------------------------------------------------
+
+const THEME_KEY = 'call-sheet:theme';
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+let themeChoice = 'light';
+try { themeChoice = localStorage.getItem(THEME_KEY) || themeChoice; } catch { /* stays light */ }
+
+function applyTheme() {
+  const dark = themeChoice === 'dark' || (themeChoice === 'system' && systemDark.matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#000000' : '#f5f5f7';
+  const label = `Switch to ${dark ? 'light' : 'dark'} theme`;
+  $('theme-toggle').setAttribute('aria-label', label);
+  $('theme-toggle').title = label;
+  for (const button of document.querySelectorAll('[data-theme-choice]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.themeChoice === themeChoice));
+  }
+}
+
+/** The new theme spreads in a circle from the button, unless the person prefers less motion. */
+function chooseTheme(button, choice) {
+  themeChoice = choice;
+  try { localStorage.setItem(THEME_KEY, themeChoice); } catch { /* lasts until the page closes */ }
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    applyTheme();
+    return;
+  }
+  const box = button.getBoundingClientRect();
+  const x = box.left + box.width / 2;
+  const y = box.top + box.height / 2;
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  document.startViewTransition(applyTheme).ready.then(() => {
+    document.documentElement.animate(
+      { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+      { duration: 400, easing: 'ease-out', pseudoElement: '::view-transition-new(root)' },
+    );
+  }).catch(() => { /* the theme still changes, just without the animation */ });
+}
+
 // ---- Start -----------------------------------------------------------------
 
 function showTab(tab) {
@@ -392,7 +427,7 @@ function route() {
   if (viewed) {
     renderSheet(viewed.sheet, viewed.sharedAt);
   } else {
-    $('sheet').replaceChildren(el('div', { className: 'sheet-message' },
+    $('sheet').replaceChildren(el('div', { className: 'card sheet-message' },
       el('h1', {}, 'This link is incomplete'),
       el('p', {}, 'Part of it may have been cut off when it was sent. Ask for the link again.')));
   }
@@ -443,4 +478,10 @@ window.addEventListener('storage', (event) => {
 });
 window.addEventListener('hashchange', route);
 window.addEventListener('popstate', route);
+systemDark.addEventListener('change', applyTheme);
+for (const button of document.querySelectorAll('[data-theme-choice]')) button.addEventListener('click', () => chooseTheme(button, button.dataset.themeChoice));
+$('theme-toggle').addEventListener('click', (event) => {
+  chooseTheme(event.currentTarget, document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+});
+applyTheme();
 route();
