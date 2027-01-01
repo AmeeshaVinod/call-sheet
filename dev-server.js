@@ -7,7 +7,7 @@ import * as parse from './api/parse.js';
 const port = Number(process.env.PORT) || 5178;
 const types = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml',
+  '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2',
 };
 
 async function handle(req) {
@@ -20,7 +20,7 @@ async function handle(req) {
   }
   // Only plain site files in this folder, so .env and node_modules are never served.
   const file = url.pathname === '/' ? '/index.html' : url.pathname;
-  if (!/^\/[\w-]+\.(html|css|js|svg)$/.test(file)) return new Response('Not found', { status: 404 });
+  if (!/^\/(fonts\/)?[\w-]+\.(html|css|js|svg|woff2)$/.test(file)) return new Response('Not found', { status: 404 });
   const content = await readFile(new URL(`.${file}`, import.meta.url)).catch(() => null);
   if (!content) return new Response('Not found', { status: 404 });
   return new Response(content, {

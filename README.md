@@ -42,6 +42,7 @@ The endpoint has no sign-in and no rate limit, so anyone who finds a public copy
 | `app.js` | The screens |
 | `api/parse.js` | AI helper, using Claude |
 | `dev-server.js` | Local stand-in for Vercel |
+| `styles.css`, `fonts/` | The look. The heading font is Inter (Open Font License) |
 | `tests/` | Tests for everything above except the screens |
 
 ### Decisions worth knowing
@@ -50,6 +51,7 @@ The endpoint has no sign-in and no rate limit, so anyone who finds a public copy
 - **Time order means shoot order.** On a night shoot with an 18:00 call, 01:30 comes after 23:00 and is marked "Next day". Times up to six hours before the general call count as early calls, such as make-up.
 - **Missing times say "Time TBC"** and go last. Nothing is guessed, by the app or by the AI, because a wrong time is worse than a missing one.
 - **Pasting never overwrites.** New rows are added, details already filled in are kept, lines that could not be read stay in the box, and the whole paste can be undone.
+- **Made for people in a hurry.** A shared sheet opens on the call time and location, then the schedule, with nothing to sign in to. On a phone, Share goes straight to the apps people already use.
 - **No framework.** It is two lists and a form, so plain HTML, CSS and JavaScript keep it small and quick to open on a phone.
 
 ### Left out on purpose

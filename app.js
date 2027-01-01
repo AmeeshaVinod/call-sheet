@@ -1,6 +1,6 @@
 import {
   CAST_FIELDS, SCENE_FIELDS, dayOffset, decodeSheet, emptySheet, encodeSheet, formatDate, formatTime,
-  inTimeOrder, isEmptySheet, mergeSheets, normaliseSheet,
+  inTimeOrder, isBlankRow, isEmptySheet, mergeSheets, normaliseSheet,
 } from './core.js';
 import { readText } from './text-reader.js';
 
@@ -10,11 +10,11 @@ const $ = (id) => document.getElementById(id);
 
 const LISTS = {
   scenes: {
-    fields: SCENE_FIELDS, noun: 'Scene', none: 'No scenes yet.',
+    fields: SCENE_FIELDS, noun: 'Scene',
     labels: { number: 'Scene no.', description: 'Description', time: 'Time' },
   },
   cast: {
-    fields: CAST_FIELDS, noun: 'Cast member', none: 'No cast yet.',
+    fields: CAST_FIELDS, noun: 'Cast member',
     labels: { name: 'Name', character: 'Character', time: 'Call time' },
   },
 };
@@ -52,6 +52,9 @@ function save() {
   }
 }
 
+// Picks the small sun or moon beside the date.
+const isNightCall = (time) => Boolean(time) && (time < '05:00' || time >= '17:00');
+
 // ---- The sheet people read -------------------------------------------------
 
 function timeCell(time, callTime) {
@@ -59,6 +62,14 @@ function timeCell(time, callTime) {
   return el('div', { className: 'when' },
     time ? formatTime(time) : 'Time TBC',
     offset ? el('small', {}, offset > 0 ? 'Next day' : 'Day before') : null);
+}
+
+/** The call time with its digits large and any am/pm small, wherever the language puts it. */
+function bigTime(time) {
+  const text = formatTime(time);
+  const digits = text.match(/\d[\d:.]*\d/)?.[0] ?? text;
+  const [before, after] = text.split(digits);
+  return el('strong', {}, before && el('small', {}, before), digits, after && el('small', {}, after));
 }
 
 function listSection(title, rows, callTime, none, describe) {
@@ -86,10 +97,12 @@ function renderSheet(data, sharedAt = null) {
   }, 'Open in Maps');
 
   $('sheet').replaceChildren(
-    el('div', { className: 'sheet-head' }, el('h1', {}, data.date ? formatDate(data.date) : 'Date to be confirmed')),
+    el('div', { className: 'sheet-head' },
+      el('div', {}, el('h1', {}, data.date ? formatDate(data.date) : 'Date to be confirmed'),
+        el('p', {}, data.location || 'Location to be confirmed'), mapLink),
+      data.callTime && el('span', { className: `sky ${isNightCall(data.callTime) ? 'night' : 'day'}` })),
     el('div', { className: 'sheet-call' }, el('span', {}, 'General call'),
-      el('strong', {}, data.callTime ? formatTime(data.callTime) : 'TBC')),
-    el('div', { className: 'sheet-place' }, el('p', {}, data.location || 'Location to be confirmed'), mapLink),
+      data.callTime ? bigTime(data.callTime) : el('strong', {}, 'TBC')),
     listSection('Scenes', data.scenes, data.callTime, 'No scenes listed.', (row) =>
       row.number ? [`Scene ${row.number}`, row.description] : [row.description || 'Scene to be confirmed', '']),
     listSection('Cast', data.cast, data.callTime, 'No cast listed.', (row) =>
@@ -104,7 +117,7 @@ function renderSheet(data, sharedAt = null) {
 // ---- Editing ---------------------------------------------------------------
 
 function renderRows(list) {
-  const { fields, noun, labels, none } = LISTS[list];
+  const { fields, noun, labels } = LISTS[list];
   const rows = sheet[list].map((row, index) => {
     const group = el('div', { className: `row row-${list}` });
     group.setAttribute('role', 'group');
@@ -122,10 +135,21 @@ function renderRows(list) {
     group.append(remove);
     return group;
   });
-  $(list).replaceChildren(...(rows.length ? rows : [el('p', { className: 'rows-empty' }, none)]));
+  $(list).replaceChildren(...rows);
+}
+
+/** Start each list with a blank row, so there is always somewhere to type. */
+function ensureRows() {
+  for (const list of ['scenes', 'cast']) if (!sheet[list].length) sheet[list].push(blankRow(list));
 }
 
 function renderEditor() {
+  ensureRows();
+  // Only checked on a redraw, so the page does not jump while someone is typing.
+  const empty = isEmptySheet(sheet);
+  $('start-tiles').hidden = !empty;
+  $('paste-more').hidden = empty;
+  $('clear').hidden = empty;
   for (const field of ['date', 'callTime', 'location']) $('editor').elements[field].value = sheet[field];
   renderRows('scenes');
   renderRows('cast');
@@ -137,9 +161,10 @@ function changed({ redraw = false } = {}) {
   save();
 }
 
+const blankRow = (list) => Object.fromEntries(LISTS[list].fields.map((field) => [field, '']));
+
 function addRow(list) {
-  const row = Object.fromEntries(LISTS[list].fields.map((field) => [field, '']));
-  sheet[list].push(row);
+  sheet[list].push(blankRow(list));
   renderRows(list);
   $(list).lastElementChild.querySelector('input').focus();
 }
@@ -148,7 +173,9 @@ function removeRow(list, index) {
   const [row] = sheet[list].splice(index, 1);
   changed({ redraw: true });
   document.querySelector(`[data-add="${list}"]`).focus();
+  if (isBlankRow(row)) return;
   toast(`${LISTS[list].noun} removed`, () => {
+    if (sheet[list].length === 1 && isBlankRow(sheet[list][0])) sheet[list].pop();
     sheet[list].splice(index, 0, row);
     changed({ redraw: true });
   });
@@ -296,6 +323,15 @@ function openShare() {
   }
   $('share-link').value = shareUrl();
   $('share-result').textContent = '';
+  // On a phone, go straight to WhatsApp, Messages and so on. The dialog is the fallback.
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    sendLink();
+    return;
+  }
+  showShareDialog();
+}
+
+function showShareDialog() {
   $('share-native').hidden = !navigator.share;
   $('share-local').hidden = !['localhost', '127.0.0.1'].includes(location.hostname);
   $('share-dialog').showModal();
@@ -317,7 +353,9 @@ async function sendLink() {
   try {
     await navigator.share({ title: `Call sheet${when}`, url: $('share-link').value });
   } catch (error) {
-    if (error.name !== 'AbortError') $('share-result').textContent = 'Could not open the share menu. Copy the link instead.';
+    if (error.name === 'AbortError') return;
+    if (!$('share-dialog').open) showShareDialog();
+    $('share-result').textContent = 'Could not open the share menu. Copy the link instead.';
   }
 }
 
@@ -383,9 +421,9 @@ for (const button of document.querySelectorAll('[data-close]')) button.addEventL
 $('load-example').addEventListener('click', () => replaceSheet(exampleSheet(), 'Example loaded'));
 $('clear').addEventListener('click', () => replaceSheet(emptySheet(), 'Sheet cleared'));
 $('toast-undo').addEventListener('click', () => { const run = undo; hideToast(); run?.(); });
-$('open-paste').addEventListener('click', openPaste);
+for (const button of document.querySelectorAll('[data-paste]')) button.addEventListener('click', openPaste);
 $('paste-form').addEventListener('submit', submitPaste);
-$('share').addEventListener('click', openShare);
+for (const button of document.querySelectorAll('[data-share]')) button.addEventListener('click', openShare);
 $('share-copy').addEventListener('click', copyLink);
 $('share-native').addEventListener('click', sendLink);
 $('print').addEventListener('click', () => window.print());

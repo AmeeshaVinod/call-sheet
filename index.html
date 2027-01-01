@@ -7,25 +7,24 @@
   <meta name="description" content="Where to be and when, for one shoot day.">
   <meta property="og:title" content="Call sheet">
   <meta property="og:description" content="Where to be and when, for one shoot day.">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="light">
   <link rel="icon" href="favicon.svg">
+  <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="app.js"></script>
 </head>
 <body data-mode="loading" data-tab="edit">
   <header class="bar">
-    <div class="bar-title">
-      <strong>Call sheet</strong>
-      <span id="save-status" class="edit-only" role="status"></span>
+    <button type="button" id="print">Print</button>
+    <div class="bar-middle">
+      <strong class="app-name">Call sheet</strong>
+      <div class="tabs edit-only" role="group" aria-label="View">
+        <button type="button" data-show="edit" aria-pressed="true">Edit</button>
+        <button type="button" data-show="sheet" aria-pressed="false">Sheet</button>
+      </div>
     </div>
-    <div class="tabs edit-only" role="group" aria-label="View">
-      <button type="button" data-show="edit" aria-pressed="true">Edit</button>
-      <button type="button" data-show="sheet" aria-pressed="false">Sheet</button>
-    </div>
-    <div class="bar-actions">
-      <button type="button" id="print">Print</button>
-      <button type="button" id="share" class="primary edit-only">Share</button>
-      <button type="button" id="copy-to-edit" class="view-only">Edit a copy</button>
+    <div class="bar-end">
+      <button type="button" class="edit-only" data-share>Share</button>
     </div>
   </header>
 
@@ -34,7 +33,14 @@
   <main>
     <form id="editor" class="edit-only" autocomplete="off">
       <section aria-labelledby="day-heading">
-        <h2 id="day-heading">Shoot day</h2>
+        <div class="intro">
+          <h1 id="day-heading">Shoot day</h1>
+          <p id="save-status" role="status">Saves in this browser as you type</p>
+        </div>
+        <div class="row-actions" id="start-tiles">
+          <button type="button" data-paste>Paste a list</button>
+          <button type="button" id="load-example">Fill in an example</button>
+        </div>
         <div class="day-fields">
           <label>Date <input type="date" name="date"></label>
           <label>General call <input type="time" name="callTime"></label>
@@ -43,27 +49,31 @@
       </section>
 
       <section aria-labelledby="scenes-heading">
-        <div class="section-head">
-          <h2 id="scenes-heading">Scenes</h2>
-          <button type="button" id="open-paste">Paste a list</button>
-        </div>
+        <h2 id="scenes-heading">Scenes</h2>
         <div id="scenes" class="rows"></div>
-        <button type="button" class="add" data-add="scenes">Add scene</button>
+        <div class="row-actions">
+          <button type="button" data-add="scenes">Add scene</button>
+          <button type="button" id="paste-more" data-paste>Paste a list</button>
+        </div>
       </section>
 
       <section aria-labelledby="cast-heading">
         <h2 id="cast-heading">Cast</h2>
         <div id="cast" class="rows"></div>
-        <button type="button" class="add" data-add="cast">Add cast member</button>
+        <button type="button" data-add="cast">Add cast member</button>
       </section>
 
-      <p class="editor-foot">
-        <button type="button" id="load-example" class="quiet">Fill with an example</button>
-        <button type="button" id="clear" class="quiet">Clear the sheet</button>
-      </p>
+      <div class="finish">
+        <button type="button" class="primary" data-share>Share with the crew</button>
+        <p>Changed something later? Share it again.</p>
+        <button type="button" class="quiet" id="clear">Clear the sheet</button>
+      </div>
     </form>
 
-    <article id="sheet" class="sheet" aria-label="Call sheet"></article>
+    <div class="sheet-side">
+      <article id="sheet" class="sheet" aria-label="Call sheet"></article>
+      <p class="view-only copy-line"><button type="button" class="quiet" id="copy-to-edit">Edit a copy of this sheet</button></p>
+    </div>
   </main>
 
   <dialog id="paste-dialog" aria-labelledby="paste-title">
