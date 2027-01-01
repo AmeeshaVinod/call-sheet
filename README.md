@@ -61,6 +61,8 @@ Several shoot days, crew lists, live updates to shared sheets, and accounts.
 
 ## How AI tools were used
 
-**To build it:** the code, tests and this README were written with Claude Code (Claude Opus 5.6) from the written brief. It ran the tests and checked the app in a browser at phone and desktop sizes, which turned up problems that were then fixed, including 24-hour times without a leading zero and time fields cut off on small screens.
+**Building it.** I used Claude Code (Claude Opus 5.6). I gave it the brief, and it wrote the code, the tests and most of this README. I then asked it what still needed improving, and had it replace my earlier, simpler version of the app.
 
-**Inside the app:** the paste helper sends the pasted text to Claude, which returns it in a fixed structure. The app checks every value again before using it, and falls back to the built-in reader if the AI is missing or fails.
+**What checking turned up.** The first version passed all its tests, but trying messier, more realistic scene lists showed a serious mistake: "9am-11am" was read as an 11:00 call instead of 9:00. That was fixed and tests were added for it. Claude Code ran the automated tests and checked the app in a desktop browser at phone size.
+
+**Inside the app.** The paste helper can send a pasted list to Claude, which sorts it into scenes and cast. It is built but not switched on in the live version: it needs a paid API key and a server, and GitHub Pages only serves files. It has been tested with stand-in replies, not with the real AI. The live version uses a simple built-in reader instead, which works best with one scene or person per line.

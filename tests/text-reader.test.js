@@ -99,3 +99,32 @@ test('a scene under the cast heading is still a scene', () => {
 test('call times written without a colon', () => {
   assert.equal(readText('Crew call 0700').callTime, '07:00');
 });
+
+test('a cast list can start with "Talent:" on the same line', () => {
+  const result = readText('Talent: Anu as Leela 6am');
+  assert.deepEqual(result.cast, [{ name: 'Anu', character: 'Leela', time: '06:00' }]);
+});
+
+test('a call for one person is not the general call', () => {
+  const line = "Call Anu's driver at 5am";
+  for (const text of [line, `Cast\n${line}`]) {
+    const result = readText(text);
+    assert.equal(result.callTime, '');
+    assert.deepEqual(result.cast, []);
+    assert.deepEqual(result.unread, [line]);
+  }
+  assert.equal(readText(`${line}\nGeneral call: 7am`).callTime, '07:00');
+});
+
+test('a general call is still read however it is written', () => {
+  for (const line of ['Call 7am', 'Call: 0700', 'Call time is 7am', 'Call at 07:00', 'Call for all crew 7am', 'Unit call 7am at the gate']) {
+    assert.equal(readText(line).callTime, '07:00', line);
+  }
+});
+
+test('a cast heading can share a line with the first person', () => {
+  for (const heading of ['Actors', 'Cast list', 'Cast']) {
+    const result = readText(`${heading}: Anu as Leela 6am`);
+    assert.deepEqual(result.cast, [{ name: 'Anu', character: 'Leela', time: '06:00' }], heading);
+  }
+});

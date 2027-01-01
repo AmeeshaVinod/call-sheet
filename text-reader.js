@@ -24,6 +24,9 @@ const SCENE_NUMBER = '\\d+[a-z]{0,2}(?:\\s*[/&]\\s*\\d+[a-z]{0,2})*';
 // "Scene 5 - 9am" is scene 5 at nine, but "INT. HALL 9-11am" is a range with a bare start.
 const BARE_START = /^(.*?)\b\d{1,2}\s*(?:-|–|—|to)\s*$/i;
 const ONLY_A_LABEL = /^\W*(?:\d+\s*[.)]\s*)?(?:(?:scene|sc|s)\b\.?\s*#?\s*)?$/i;
+const CAST_LABEL = /^(?:cast(?:\s+list)?|actors|talent)\s*:\s*/i;
+// What may be left of a "Call ..." line, without its time, when it means the whole crew.
+const FOR_EVERYONE = /^(?:is|at)?\s*(?:for\s+)?(?:(?:all|the|whole)\s+)*(?:crew|cast|unit|everyone|everybody|all)?$/i;
 
 /**
  * Take the time out of a line: one at the very start wins, otherwise the last one.
@@ -87,17 +90,23 @@ export function readText(text) {
       section = /^(cast|actors|talent)/i.test(heading[1]) ? 'cast' : 'scenes';
       continue;
     }
-    if (/^cast\s*:/i.test(line)) { // "Cast: Priya Nair as Maya 7am"
+    if (CAST_LABEL.test(line)) { // "Cast: Priya Nair as Maya 7am"
       section = 'cast';
-      line = line.replace(/^cast\s*:\s*/i, '');
+      line = line.replace(CAST_LABEL, '');
     }
     const location = line.match(/^(?:location|loc|address|where)\s*[:\-–]\s*(.+)$/i);
     if (location) { sheet.location ||= location[1].trim(); continue; }
 
-    if (/^(?:general\s+|crew\s+|unit\s+)?call(?:\s*time)?\b/i.test(line)) {
+    const call = line.match(/^(general\s+|crew\s+|unit\s+)?call(?:\s*time)?\b(.*)$/i);
+    if (call) {
+      const found = takeTime(line).time;
       const bare = line.match(/\b([01]\d|2[0-3])([0-5]\d)\b/); // "Crew call 0700"
-      const time = takeTime(line).time || (bare ? `${bare[1]}:${bare[2]}` : '');
-      if (time) { sheet.callTime ||= time; continue; }
+      const time = found || (bare ? `${bare[1]}:${bare[2]}` : '');
+      // A plain "call" could be for one person, as in "Call Anu's driver at 5am".
+      const words = takeTime(call[2]).rest.replace(/\b\d{4}\b/, '').trim();
+      const forEveryone = call[1] || FOR_EVERYONE.test(words);
+      if (time && forEveryone) { sheet.callTime ||= time; continue; }
+      if (found) { unread.push(line); continue; }
     }
 
     const labelledDate = /^(?:shoot\s+)?(?:date|day)\b/i.test(line);
